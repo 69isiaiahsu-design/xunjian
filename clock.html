@@ -43,6 +43,7 @@
     <input type="file" id="clockFileInput" accept="image/*" capture="environment" style="display:none">
 
     <div id="clockStatus"></div>
+    <button id="retryPermBtn" style="display:none;margin:6px 0 4px;padding:10px 14px;border:1px solid #bbb;border-radius:8px;background:#fff;color:#444;font-size:15px;cursor:pointer;">重新檢查權限</button>
     <div class="clock-row">
       <button class="clock" id="clockInBtn" style="background:#00B900;" onclick="doClock('上班')">上班打卡</button>
       <button class="clock" id="clockOutBtn" style="background:#E8742C;" onclick="doClock('下班')">下班打卡</button>
@@ -83,6 +84,7 @@ function buildClockSite(siteList){
 function checkPermission(lineId){
   return new Promise(function(resolve, reject){
     var cbName = 'cb' + Date.now() + Math.floor(Math.random() * 1000);
+    var timedOut = false;
     window[cbName] = function(res){
       try { delete window[cbName]; } catch(e){}
       resolve(res);
@@ -90,16 +92,18 @@ function checkPermission(lineId){
     var s = document.createElement('script');
     s.src = CONFIG.gasUrl + '?action=check&lineId=' + encodeURIComponent(lineId) + '&callback=' + cbName;
     s.onerror = function(){
+      if (timedOut) return;
       try { delete window[cbName]; } catch(e){}
-      reject(new Error('權限檢查失敗，請確認後端網址正確'));
+      reject(new Error('權限檢查失敗'));
     };
     document.head.appendChild(s);
     setTimeout(function(){
+      timedOut = true;
       if (window[cbName]) {
         try { delete window[cbName]; } catch(e){}
-        reject(new Error('權限檢查逾時，請重試'));
+        reject(new Error('權限檢查逾時'));
       }
-    }, 12000);
+    }, 8000);
   });
 }
 
@@ -208,6 +212,42 @@ function compressImage(file, done){
   reader.readAsDataURL(file);
 }
 
+function lockNoPermission(){
+  var sel = document.getElementById('clockSite');
+  sel.innerHTML = '';
+  var o = document.createElement('option');
+  o.textContent = '（未設定案場，請通知管理者）';
+  sel.appendChild(o);
+  document.getElementById('clockInBtn').disabled = true;
+  document.getElementById('clockOutBtn').disabled = true;
+  document.getElementById('clockStatus').textContent = '此帳號未設定打卡案場，請通知管理者開通';
+  document.getElementById('retryPermBtn').style.display = 'none';
+}
+
+function fallbackAllSites(msg){
+  // 權限檢查逾時/失敗：不擋打卡，預顯全部案場供直接選擇
+  buildClockSite(CONFIG.sites);
+  document.getElementById('clockStatus').textContent = msg;
+  document.getElementById('retryPermBtn').style.display = 'inline-block';
+}
+
+function loadPermission(){
+  document.getElementById('clockStatus').textContent = '檢查案場權限中…';
+  document.getElementById('retryPermBtn').style.display = 'none';
+  return checkPermission(currentLineId).then(function(perm){
+    if (perm && perm.allowed) {
+      // 只顯示此員工被指派的案場；若權限表填「全部」或未填案場 → 顯示全部案場
+      var allowedSites = (perm.sites === '全部' || !perm.sites || perm.sites.length === 0)
+        ? CONFIG.sites
+        : perm.sites;
+      buildClockSite(allowedSites);
+      document.getElementById('clockStatus').textContent = '';
+    } else {
+      lockNoPermission();
+    }
+  });
+}
+
 function initLIFF(){
   if (typeof liff === 'undefined') { document.getElementById('clockStatus').textContent = 'LIFF SDK 載入失敗'; return; }
   liff.init({ liffId: CONFIG.liffId })
@@ -217,34 +257,24 @@ function initLIFF(){
         currentLineId = profile.userId;
         document.getElementById('clockName').textContent = profile.displayName;
         document.getElementById('clockLine').textContent = 'LINE ID：' + profile.userId;
-        document.getElementById('clockStatus').textContent = '檢查案場權限中…';
-        return checkPermission(profile.userId);
       });
     })
-    .then(function(perm){
-      if (perm && perm.allowed) {
-        // 只顯示此員工被指派的案場；若權限表填「全部」或未填案場 → 顯示全部案場
-        var allowedSites = (perm.sites === '全部' || !perm.sites || perm.sites.length === 0)
-          ? CONFIG.sites
-          : perm.sites;
-        buildClockSite(allowedSites);
-        document.getElementById('clockStatus').textContent = '';
-      } else {
-        // 無權限：不能打卡，請管理者開通
-        var sel = document.getElementById('clockSite');
-        sel.innerHTML = '';
-        var o = document.createElement('option');
-        o.textContent = '（未設定案場，請通知管理者）';
-        sel.appendChild(o);
-        document.getElementById('clockInBtn').disabled = true;
-        document.getElementById('clockOutBtn').disabled = true;
-        document.getElementById('clockStatus').textContent = '此帳號未設定打卡案場，請通知管理者開通';
-      }
+    .then(function(){
+      return loadPermission().catch(function(){
+        // 權限檢查逾時/失敗：不鎖頁面，預顯全部案場可直接打卡
+        fallbackAllSites('權限檢查逾時，已顯示全部案場，可直接打卡；若無法送出請按重新檢查');
+      });
     })
     .catch(function(err){
-      document.getElementById('clockStatus').textContent = '無法初始化 LINE：' + err + '（請確認已設定 LIFF ID）';
+      document.getElementById('clockStatus').textContent = '無法初始化 LINE：' + err;
     });
 }
+
+document.getElementById('retryPermBtn').addEventListener('click', function(){
+  loadPermission().catch(function(){
+    fallbackAllSites('重試仍逾時，可先選擇案場打卡；若無法送出請聯絡管理者');
+  });
+});
 initLIFF();
 </script>
 </body>
