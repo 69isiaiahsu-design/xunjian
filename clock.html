@@ -104,15 +104,20 @@ function checkPermission(lineId){
 }
 
 function getLocation(){
-  return new Promise(function(resolve){
-    if (!navigator.geolocation) return resolve('');
+  return new Promise(function(resolve, reject){
+    if (!navigator.geolocation) { reject('unsupported'); return; }
     navigator.geolocation.getCurrentPosition(
       function(pos){
         var lat = pos.coords.latitude.toFixed(6);
         var lng = pos.coords.longitude.toFixed(6);
         resolve('https://www.google.com/maps?q=' + lat + ',' + lng);
       },
-      function(){ resolve(''); },
+      function(err){
+        // GeolocationPositionError：1 權限拒絕 / 2 位置不可用 / 3 逾時
+        if (err && err.code === 1) reject('denied');
+        else if (err && err.code === 3) reject('timeout');
+        else reject('unavailable');
+      },
       { timeout: 8000, enableHighAccuracy: false }
     );
   });
@@ -121,7 +126,7 @@ function getLocation(){
 function doClock(type){
   var btn = type === '上班' ? document.getElementById('clockInBtn') : document.getElementById('clockOutBtn');
   btn.disabled = true;
-  document.getElementById('clockStatus').textContent = '打卡中…';
+  document.getElementById('clockStatus').textContent = '取得定位中…';
   getLocation().then(function(loc){
     var payload = {
       action: 'clock',
@@ -145,9 +150,20 @@ function doClock(type){
     renderClockPhotos();
     try { if (liff.isInClient()) liff.closeWindow(); } catch(e){}
   }).catch(function(err){
-    document.getElementById('clockStatus').textContent = '打卡失敗，請重試';
-    alert('打卡失敗：' + err);
     btn.disabled = false;
+    if (typeof err === 'string') {
+      // 定位失敗：不送出打卡，依原因提示
+      var msg;
+      if (err === 'denied') msg = '定位權限被拒絕，請到手機設定允許 LINE 使用位置後重試';
+      else if (err === 'timeout') msg = '定位逾時，請走到窗邊或室外訊號較佳處再試';
+      else if (err === 'unsupported') msg = '此瀏覽器不支援定位功能';
+      else msg = '目前無法取得位置，請確認手機定位服務已開啟';
+      document.getElementById('clockStatus').textContent = msg;
+      alert('無法打卡：' + msg);
+    } else {
+      document.getElementById('clockStatus').textContent = '打卡失敗，請重試';
+      alert('打卡失敗：' + err);
+    }
   });
 }
 
