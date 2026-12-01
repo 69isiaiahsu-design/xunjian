@@ -108,10 +108,10 @@ function checkPermission(lineId){
 }
 
 function getLocation(){
-  return new Promise(function(resolve, reject){
+  return new Promise(function(resolve){
     var settled = false;
     // 外層逾時保險：瀏覽器不回應時，8 秒後一定結束，避免卡在「取得定位中」
-    var timer = setTimeout(function(){ finish(reject, 'timeout'); }, 8000);
+    var timer = setTimeout(function(){ finish(resolve, { loc: '', reason: 'timeout' }); }, 8000);
 
     function finish(fn, arg){
       if (settled) return;
@@ -120,19 +120,19 @@ function getLocation(){
       fn(arg);
     }
 
-    if (!navigator.geolocation) { finish(reject, 'unsupported'); return; }
+    if (!navigator.geolocation) { finish(resolve, { loc: '', reason: 'unsupported' }); return; }
     navigator.geolocation.getCurrentPosition(
       function(pos){
         var lat = pos.coords.latitude.toFixed(6);
         var lng = pos.coords.longitude.toFixed(6);
-        finish(resolve, 'https://www.google.com/maps?q=' + lat + ',' + lng);
+        finish(resolve, { loc: 'https://www.google.com/maps?q=' + lat + ',' + lng, reason: '' });
       },
       function(err){
         // GeolocationPositionError：1 權限拒絕 / 2 位置不可用 / 3 逾時
         var reason = 'unavailable';
         if (err && err.code === 1) reason = 'denied';
         else if (err && err.code === 3) reason = 'timeout';
-        finish(reject, reason);
+        finish(resolve, { loc: '', reason: reason });
       },
       { timeout: 8000, enableHighAccuracy: false }
     );
@@ -143,7 +143,16 @@ function doClock(type){
   var btn = type === '上班' ? document.getElementById('clockInBtn') : document.getElementById('clockOutBtn');
   btn.disabled = true;
   document.getElementById('clockStatus').textContent = '取得定位中…';
-  getLocation().then(function(loc){
+  getLocation().then(function(res){
+    // 定位失敗不擋打卡：原因記進定位欄，照常送出
+    var reasonText = {
+      denied: '定位權限被拒',
+      timeout: '定位逾時（訊號弱）',
+      unavailable: '位置不可用',
+      unsupported: '瀏覽器不支援定位'
+    }[res.reason] || '';
+    var loc = res.loc;
+    if (reasonText) loc = '〔定位：' + reasonText + '〕';
     var payload = {
       action: 'clock',
       userName: document.getElementById('clockName').textContent,
@@ -167,19 +176,8 @@ function doClock(type){
     try { if (liff.isInClient()) liff.closeWindow(); } catch(e){}
   }).catch(function(err){
     btn.disabled = false;
-    if (typeof err === 'string') {
-      // 定位失敗：不送出打卡，依原因提示
-      var msg;
-      if (err === 'denied') msg = '定位權限被拒絕，請到手機設定允許 LINE 使用位置後重試';
-      else if (err === 'timeout') msg = '定位逾時，請走到窗邊或室外訊號較佳處再試';
-      else if (err === 'unsupported') msg = '此瀏覽器不支援定位功能';
-      else msg = '目前無法取得位置，請確認手機定位服務已開啟';
-      document.getElementById('clockStatus').textContent = msg;
-      alert('無法打卡：' + msg);
-    } else {
-      document.getElementById('clockStatus').textContent = '打卡失敗，請重試';
-      alert('打卡失敗：' + err);
-    }
+    document.getElementById('clockStatus').textContent = '打卡失敗，請重試';
+    alert('打卡失敗：' + err);
   });
 }
 
