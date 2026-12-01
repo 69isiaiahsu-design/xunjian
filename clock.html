@@ -109,18 +109,30 @@ function checkPermission(lineId){
 
 function getLocation(){
   return new Promise(function(resolve, reject){
-    if (!navigator.geolocation) { reject('unsupported'); return; }
+    var settled = false;
+    // 外層逾時保險：瀏覽器不回應時，8 秒後一定結束，避免卡在「取得定位中」
+    var timer = setTimeout(function(){ finish(reject, 'timeout'); }, 8000);
+
+    function finish(fn, arg){
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      fn(arg);
+    }
+
+    if (!navigator.geolocation) { finish(reject, 'unsupported'); return; }
     navigator.geolocation.getCurrentPosition(
       function(pos){
         var lat = pos.coords.latitude.toFixed(6);
         var lng = pos.coords.longitude.toFixed(6);
-        resolve('https://www.google.com/maps?q=' + lat + ',' + lng);
+        finish(resolve, 'https://www.google.com/maps?q=' + lat + ',' + lng);
       },
       function(err){
         // GeolocationPositionError：1 權限拒絕 / 2 位置不可用 / 3 逾時
-        if (err && err.code === 1) reject('denied');
-        else if (err && err.code === 3) reject('timeout');
-        else reject('unavailable');
+        var reason = 'unavailable';
+        if (err && err.code === 1) reason = 'denied';
+        else if (err && err.code === 3) reason = 'timeout';
+        finish(reject, reason);
       },
       { timeout: 8000, enableHighAccuracy: false }
     );
