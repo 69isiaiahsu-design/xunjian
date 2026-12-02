@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>打卡定位權限開啟說明</title>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body {
+    margin: 0; padding: 16px 12px 32px;
+    background: #f2f1ee; color: #2e3330;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft JhengHei", "PingFang TC", sans-serif;
+    line-height: 1.6;
+  }
+  .wrap { max-width: 480px; margin: 0 auto; }
+  .header { text-align: center; margin-bottom: 16px; }
+  .header h1 { font-size: 21px; margin: 0 0 6px; color: #3f4a44; letter-spacing: .5px; }
+  .header p { font-size: 13px; color: #6b726e; margin: 0; }
+  .card {
+    background: #fff; border-radius: 14px; padding: 16px;
+    box-shadow: 0 2px 8px rgba(0,0,0,.06); margin-bottom: 14px;
+  }
+  .card h2 {
+    font-size: 15px; margin: 0 0 10px; color: #3f4a44;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .tag {
+    display: inline-block; font-size: 12px; font-weight: 600; color: #fff;
+    background: #7d9488; border-radius: 6px; padding: 2px 8px;
+  }
+  .tag.android { background: #8fa8b5; }
+  .note { font-size: 13px; color: #4a504c; }
+  .note ul { margin: 6px 0 0; padding-left: 18px; }
+  .note li { margin-bottom: 6px; }
+  .step { display: flex; gap: 12px; margin-bottom: 14px; }
+  .step:last-child { margin-bottom: 0; }
+  .num {
+    flex: 0 0 26px; height: 26px; border-radius: 50%;
+    background: #8fa8b5; color: #fff; font-size: 14px; font-weight: 700;
+    display: flex; align-items: center; justify-content: center; margin-top: 2px;
+  }
+  .step .txt { font-size: 14px; }
+  .step .txt b { color: #3f4a44; }
+  .alert {
+    background: #f6f3ec; border-left: 3px solid #c9b98f;
+    border-radius: 8px; padding: 10px 12px; font-size: 13px; color: #4a504c;
+  }
+  .alert p { margin: 0 0 6px; }
+  .alert p:last-child { margin-bottom: 0; }
+  .check { font-size: 13px; color: #4a504c; }
+  .check li { margin-bottom: 6px; }
+  .footer { text-align: center; font-size: 12px; color: #9aa19c; margin-top: 8px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="header">
+    <h1>打卡定位權限開啟說明</h1>
+    <p>打卡記錄定位欄顯示「定位權限被拒」時，請先確認手機位置權限</p>
+  </div>
+
+  <div class="card">
+    <h2><span class="tag">先看懂</span>怎麼判斷定位是否正常</h2>
+    <div class="note">
+      <ul>
+        <li>定位欄出現 <b>地圖連結</b> → 定位正常。</li>
+        <li>定位欄出現 <b>〔定位：定位權限被拒〕</b> → 手機尚未授權 LINE 取得位置，需照下方步驟開啟。</li>
+        <li>這項權限在<b>自己手機的設定</b>裡開，跟公司後台人員名單無關。</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2><span class="tag">iPhone</span>蘋果手機</h2>
+    <div class="step">
+      <div class="num">1</div>
+      <div class="txt">打開<b>設定</b> → <b>隱私權與安全性</b> → <b>定位服務</b>，確認上方開關已開啟。</div>
+    </div>
+    <div class="step">
+      <div class="num">2</div>
+      <div class="txt">同一頁往下找到 <b>LINE</b>，位置權限選 <b>「使用 App 期間」</b>。</div>
+    </div>
+    <div class="step">
+      <div class="num">3</div>
+      <div class="txt">把 LINE 從背景完整關閉後重新打開，進入打卡頁；若跳出位置授權視窗，按<b>允許</b>。</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2><span class="tag android">Android</span>安卓手機</h2>
+    <div class="step">
+      <div class="num">1</div>
+      <div class="txt">打開<b>設定</b> → <b>位置</b>（定位服務），確認開啟。</div>
+    </div>
+    <div class="step">
+      <div class="num">2</div>
+      <div class="txt"><b>設定</b> → <b>應用程式</b> → 找到 <b>LINE</b> → <b>權限</b> → <b>位置</b> → 設為<b>允許</b>。</div>
+    </div>
+    <div class="step">
+      <div class="num">3</div>
+      <div class="txt">重新開啟 LINE，進入打卡頁並完成位置授權。</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2><span class="tag">檢查</span>是否設定成功</h2>
+    <ul class="check" style="margin:0;padding-left:18px;">
+      <li>先打開手機內建<b>地圖</b>，看能不能抓到目前位置（出現藍點）。</li>
+      <li>重新打一筆卡，定位欄出現 Google 地圖連結，即代表完成。</li>
+    </ul>
+  </div>
+
+  <div class="card alert">
+    <p><b>狀況排除：</b></p>
+    <p>• 地圖也抓不到位置 → 是系統定位服務未開，回到步驟 1 開啟。</p>
+    <p>• 地圖抓得到、LINE 卻被拒 → 重開 LINE 或清除快取後，重新授權一次。</p>
+    <p>• 能否打卡、看到哪些案場，由管理者在後台人員名單設定，無需自行處理。</p>
+  </div>
+
+  <div class="footer">唯美物業管理顧問有限公司 · 上下班打卡說明</div>
+
+</div>
+</body>
+</html>
